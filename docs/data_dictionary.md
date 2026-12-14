@@ -80,6 +80,11 @@ Grain: one row per order line item (`order_id` + `order_item_id`).
 | review_score | INT, nullable | `olist_order_reviews_dataset.review_score` | 1-5 customer rating |
 | delivery_days | INT, nullable | computed | `delivery_date - order_date` |
 | is_late | BOOLEAN, nullable | computed | `delivered_date > estimated_delivery_date` |
+### Aggregation rules
+
+- `fact_orders` has one row per order item. `price` and `freight_value` are item-level amounts and can be summed across rows.
+- `payment_value`, `review_score`, `delivery_days`, and `is_late` describe an order and repeat on its item rows. Deduplicate by `order_id` before calculating order-level totals or averages.
+- Orders without items remain in `staging.orders` but have no row in `warehouse.fact_orders`.
 
 ## staging schema
 

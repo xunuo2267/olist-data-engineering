@@ -145,6 +145,7 @@ with DAG(
     schedule_interval="@daily",
     start_date=datetime(2024, 1, 1),
     catchup=False,
+    max_active_runs=1,
     tags=["ecommerce", "warehouse", "etl"],
 ) as dag:
     t_extract = PythonOperator(task_id="extract_raw", python_callable=extract_raw)

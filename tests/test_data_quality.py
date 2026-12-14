@@ -102,3 +102,16 @@ def test_exactly_one_current_row_per_customer(conn):
         """,
     )
     assert n_violations == 0, f"{n_violations} customers do not have exactly one current dim row"
+
+def test_no_order_items_missing_from_fact(conn):
+    n_missing = scalar(
+        conn,
+        """
+        SELECT COUNT(*) FROM (
+            SELECT order_id, order_item_id FROM staging.order_items
+            EXCEPT
+            SELECT order_id, order_item_id FROM warehouse.fact_orders
+        ) missing
+        """,
+    )
+    assert n_missing == 0, f"{n_missing} order items are missing from fact_orders"

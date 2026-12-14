@@ -29,19 +29,28 @@ ORDER BY revenue DESC
 LIMIT 10;
 
 
--- 3. Average delivery time by state, and % of late deliveries by state
+-- 3. Delivery metrics by state, with one row per order
+WITH delivered_orders AS (
+    SELECT DISTINCT
+        f.order_id,
+        c.customer_state,
+        f.delivery_days,
+        f.is_late
+    FROM warehouse.fact_orders f
+    JOIN warehouse.dim_customer c ON c.customer_key = f.customer_key
+    WHERE f.delivery_days IS NOT NULL
+)
 SELECT
-    c.customer_state,
-    ROUND(AVG(f.delivery_days)::NUMERIC, 1) AS avg_delivery_days,
+    customer_state,
+    ROUND(AVG(delivery_days)::NUMERIC, 1) AS avg_delivery_days,
     ROUND(
-        100.0 * SUM(CASE WHEN f.is_late THEN 1 ELSE 0 END) / NULLIF(COUNT(*) FILTER (WHERE f.is_late IS NOT NULL), 0),
+        100.0 * COUNT(*) FILTER (WHERE is_late IS TRUE)
+        / NULLIF(COUNT(*) FILTER (WHERE is_late IS NOT NULL), 0),
         1
     ) AS pct_late_deliveries,
     COUNT(*) AS delivered_orders
-FROM warehouse.fact_orders f
-JOIN warehouse.dim_customer c ON c.customer_key = f.customer_key
-WHERE f.delivery_days IS NOT NULL
-GROUP BY c.customer_state
+FROM delivered_orders
+GROUP BY customer_state
 ORDER BY pct_late_deliveries DESC;
 
 
@@ -104,12 +113,20 @@ GROUP BY category, f.payment_type
 ORDER BY category, orders DESC;
 
 
--- 6. Review score correlation with delivery delay: late vs on-time orders
+-- 6. Review score by delivery outcome, with one row per order
+WITH reviewed_orders AS (
+    SELECT DISTINCT
+        order_id,
+        is_late,
+        review_score
+    FROM warehouse.fact_orders
+    WHERE is_late IS NOT NULL
+      AND review_score IS NOT NULL
+)
 SELECT
-    CASE WHEN f.is_late THEN 'late' ELSE 'on_time' END AS delivery_outcome,
-    ROUND(AVG(f.review_score)::NUMERIC, 2) AS avg_review_score,
+    CASE WHEN is_late THEN 'late' ELSE 'on_time' END AS delivery_outcome,
+    ROUND(AVG(review_score)::NUMERIC, 2) AS avg_review_score,
     COUNT(*) AS orders
-FROM warehouse.fact_orders f
-WHERE f.is_late IS NOT NULL AND f.review_score IS NOT NULL
+FROM reviewed_orders
 GROUP BY delivery_outcome
 ORDER BY delivery_outcome;

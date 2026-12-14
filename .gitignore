@@ -16,3 +16,7 @@ airflow_home/
 .pgdata/
 .DS_Store
 great_expectations/uncommitted/
+data/real/
+data/processed/
+logs/
+*_面试专项交接.md
